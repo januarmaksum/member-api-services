@@ -17,22 +17,35 @@ The project aims to build a **JSON-Driven UI Builder ("Elementor-lite")** and it
 
 ## 3. Core Architecture
 
-- **JSON-driven UI Engine**: Page layouts and components are stored as JSON configs in the backend. The Next.js frontend resolves `PageConfig` via the `/[tenant]/[[...slug]]` catch-all route and dynamically renders the React tree.
-- **Templates vs. Slots**: Predefined templates (like `TemplateA`) define the structural skeleton. "Slots" are flexible zones within templates where dynamic components (`blocks` like `CardInfo`, `SlideBanner`) are securely injected.
+- **JSON-driven UI Engine**: Page layouts and components are stored as JSON configs in the backend. The Next.js frontend resolves `PageConfig` via the `/[tenant]/[[...slug]]` catch-all route and dynamically renders the React tree and Next.js.
+- **Templates vs. Slots**: Predefined templates (like `TemplateA`) define the structural skeleton. "Slots" are flexible zones within templates where dynamic components (`blocks` like `CardInfo`, `CTA`) are securely injected.
 - **Multi-Tenancy Isolation**: Custom domains, settings, and JSON component data are heavily segmented per Tenant ID (row-level/app-level isolation) using JWT secure tokens.
 - **CORS & Domain Masking**: Backend must strictly manage dynamic CORS to simultaneously support `localhost:3000` (development), frontend production domains, and tenant white-labeled custom domains.
 
-## 4. API Services Required (Backend Roadmap)
+## 4. Example schema for frontend
 
-The following REST API modules are crucial to supporting the Elementor-lite CMS:
+```typescript
+export type ComponentConfig = {
+  id: string;
+  type: string;
+  props: Record<string, unknown>;
+  children?: ComponentConfig[];
+};
 
-1. **Auth & Authorization API**: `/auth/login`, `/auth/register`, `/auth/refresh-token`, `/auth/me`
-2. **CMS & Page Management API (Crucial)**: CRUD operations on `/tenants/:tenantId/pages/:slug` to supply `PageConfig` to the SSR Frontend and handle real-time configurations on "Save".
-3. **Tenant Settings API**: Manage global frontend configurations per tenant (e.g., metadata, typography, global styling).
-4. **Media Management API**: Upload/list images via `/tenants/:tenantId/media` to inject assets into dynamic blocks.
-5. **Form Submissions (Lead Gen)**: Public endpoints to handle website visitor messages, and private endpoints for members to view their collected leads.
-6. **Template Registry API**: Expose standard layout wireframes to new members.
-7. **Custom Domain / DNS API**: Verify settings for custom member CNAME/DNS mappings.
+export type SlotConfig = {
+  slotId: string;
+  components: ComponentConfig[];
+};
+
+export type PageConfig = {
+  templateId: string;
+  slots: SlotConfig[];
+  meta?: {
+    title?: string;
+    theme?: string;
+  };
+};
+```
 
 ## 5. Strict Development Rules for AI Agents
 

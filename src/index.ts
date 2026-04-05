@@ -2,12 +2,25 @@ import Fastify from "fastify";
 import fastifySwagger from "@fastify/swagger";
 import fastifySwaggerUi from "@fastify/swagger-ui";
 import * as dotenv from "dotenv";
+import { serializerCompiler, validatorCompiler, ZodTypeProvider, jsonSchemaTransform } from "fastify-type-provider-zod";
+import { z } from "zod";
+
+import corsPlugin from "./plugins/cors.js";
+import jwtPlugin from "./plugins/jwt.js";
+import authRoutes from "./modules/auth/auth.route.js";
+import cmsRoutes from "./modules/cms/cms.route.js";
 
 dotenv.config();
 
 const fastify = Fastify({
   logger: true,
-});
+}).withTypeProvider<ZodTypeProvider>();
+
+fastify.setValidatorCompiler(validatorCompiler);
+fastify.setSerializerCompiler(serializerCompiler);
+
+await fastify.register(corsPlugin);
+await fastify.register(jwtPlugin);
 
 // Register Swagger
 await fastify.register(fastifySwagger, {
@@ -22,7 +35,17 @@ await fastify.register(fastifySwagger, {
         url: `http://localhost:${process.env.PORT || 4000}`,
       },
     ],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          bearerFormat: "JWT",
+        },
+      },
+    },
   },
+  transform: jsonSchemaTransform,
 });
 
 // Register Swagger UI
@@ -34,19 +57,19 @@ await fastify.register(fastifySwaggerUi, {
   },
 });
 
+fastify.register(authRoutes, { prefix: "/api/auth" });
+fastify.register(cmsRoutes, { prefix: "/api/cms" });
+
 // Health check route
 fastify.get("/health", {
   schema: {
     description: "Health check endpoint",
     tags: ["Health"],
     response: {
-      200: {
-        type: "object",
-        properties: {
-          status: { type: "string" },
-          timestamp: { type: "string" },
-        },
-      },
+      200: z.object({
+        status: z.string(),
+        timestamp: z.string(),
+      }),
     },
   },
 }, async (request, reply) => {
